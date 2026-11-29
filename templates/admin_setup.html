@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.tailwindcss.com"></script><title>First Admin Setup | FixMyCampus</title></head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+<div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
+<h1 class="text-3xl font-bold text-blue-700 text-center">FixMyCampus</h1>
+<h2 class="text-xl font-semibold text-center mt-4">One-time Admin Setup</h2>
+<p class="text-sm text-slate-500 text-center mt-2">This setup closes permanently after the first real admin is created.</p>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}
+<p class="mt-4 p-3 rounded bg-red-100 text-red-700">{{ message }}</p>{% endfor %}{% endwith %}
+<form method="POST" class="mt-6 space-y-4">
+<input name="setup_token" type="password" placeholder="One-time setup token" required class="w-full border rounded-lg p-3">
+<input name="username" type="text" placeholder="Admin username" required class="w-full border rounded-lg p-3">
+<input name="password" type="password" minlength="12" placeholder="Password (12+ characters)" required class="w-full border rounded-lg p-3">
+<input name="confirm_password" type="password" minlength="12" placeholder="Confirm password" required class="w-full border rounded-lg p-3">
+<button class="w-full bg-slate-800 text-white p-3 rounded-lg font-semibold">Create First Admin</button>
+</form></div></body></html>

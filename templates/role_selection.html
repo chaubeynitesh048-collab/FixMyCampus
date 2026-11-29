@@ -1,0 +1,236 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FixMyCampus | Select Portal</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #0b1120;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px 18px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1050px;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 42px;
+            margin-bottom: 12px;
+        }
+
+        .brand {
+            font-size: 38px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .brand span {
+            color: #38bdf8;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-top: 12px;
+            font-size: 15px;
+        }
+
+        .heading {
+            margin-top: 65px;
+            margin-bottom: 32px;
+        }
+
+        .heading h2 {
+            font-size: 27px;
+            margin-bottom: 10px;
+        }
+
+        .heading p {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 22px;
+        }
+
+        .card {
+            display: block;
+            text-decoration: none;
+            color: white;
+            background: #151f32;
+            border: 1px solid #27364d;
+            border-radius: 18px;
+            padding: 35px 22px;
+            transition: 0.25s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-7px);
+            border-color: #38bdf8;
+            background: #1b2a40;
+        }
+
+        .icon {
+            font-size: 45px;
+            margin-bottom: 22px;
+        }
+
+        .card h3 {
+            font-size: 22px;
+            margin-bottom: 12px;
+        }
+
+        .card p {
+            color: #94a3b8;
+            font-size: 13px;
+            line-height: 1.7;
+            min-height: 44px;
+        }
+
+        .enter {
+            display: inline-block;
+            margin-top: 24px;
+            padding: 11px 23px;
+            background: #0284c7;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .admin .enter {
+            background: #7c3aed;
+        }
+
+        .staff .enter {
+            background: #059669;
+        }
+
+        footer {
+            margin-top: 65px;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        @media (max-width: 750px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            .heading {
+                margin-top: 42px;
+            }
+
+            .brand {
+                font-size: 32px;
+            }
+
+            footer {
+                margin-top: 35px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="container">
+
+        <div class="logo">🏫</div>
+
+        <h1 class="brand">
+            FixMy<span>Campus</span>
+        </h1>
+
+        <p class="subtitle">
+            Smart Campus Complaint & Resolution Portal
+        </p>
+
+        <section class="heading">
+            <h2>Welcome to FixMyCampus</h2>
+            <p>Select your portal to continue</p>
+        </section>
+
+        <section class="cards">
+
+            <!-- Student Portal -->
+            <a href="{{ url_for('student_login') }}"
+               class="card student">
+
+                <div class="icon">🎓</div>
+
+                <h3>Student Portal</h3>
+
+                <p>
+                    Report campus issues, track complaints
+                    and share your feedback.
+                </p>
+
+                <span class="enter">Student Login →</span>
+
+            </a>
+
+            <!-- Admin Portal -->
+            <a href="{{ url_for('admin_login') }}"
+               class="card admin">
+
+                <div class="icon">🛡️</div>
+
+                <h3>Admin Portal</h3>
+
+                <p>
+                    Manage campus complaints, staff accounts
+                    and monitor overall performance.
+                </p>
+
+                <span class="enter">Admin Login →</span>
+
+            </a>
+
+            <!-- Staff Portal -->
+            <a href="{{ url_for('staff_login') }}"
+               class="card staff">
+
+                <div class="icon">🔧</div>
+
+                <h3>Staff Portal</h3>
+
+                <p>
+                    Access assigned complaints and
+                    update maintenance progress.
+                </p>
+
+                <span class="enter">Staff Login →</span>
+
+            </a>
+
+        </section>
+
+        <footer>
+            © {{ now_year }} FixMyCampus. All Rights Reserved.
+            <br><br>
+            Making Campus Better, Together.
+        </footer>
+
+    </main>
+
+</body>
+</html>
