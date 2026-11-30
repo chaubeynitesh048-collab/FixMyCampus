@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reset Admin Password | FixMyCampus</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23a78bfa'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body class="theme-admin">
+  <main class="auth-wrapper">
+    <section class="auth-card">
+      <header class="auth-header">
+        <div class="auth-logo">🏫</div>
+        <h1 class="auth-brand">FixMy<span>Campus</span></h1>
+        <div class="role-pill">🛡️ Admin Recovery</div>
+        <h2 class="auth-title">Reset Admin Password</h2>
+        <p class="auth-subtitle">Requires your server ADMIN_SETUP_TOKEN for security verification</p>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-list">
+            {% for category, message in messages %}
+              <div class="flash-msg flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" class="auth-form">
+        <div class="form-group">
+          <label for="setup_token" class="form-label">Admin Setup Token</label>
+          <input id="setup_token" name="setup_token" type="password" placeholder="Paste ADMIN_SETUP_TOKEN"
+                 required class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label for="username" class="form-label">Admin Username</label>
+          <input id="username" name="username" type="text" placeholder="Enter admin username"
+                 autocomplete="username" required class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label for="new_password" class="form-label">New Password (12+ characters)</label>
+          <input id="new_password" name="new_password" type="password" minlength="12"
+                 placeholder="Enter new strong password" autocomplete="new-password" required class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label for="confirm_password" class="form-label">Confirm New Password</label>
+          <input id="confirm_password" name="confirm_password" type="password" minlength="12"
+                 placeholder="Re-enter new password" autocomplete="new-password" required class="form-input">
+        </div>
+
+        <button type="submit" class="btn-submit">Update Admin Password →</button>
+      </form>
+
+      <footer class="auth-links">
+        <a href="{{ url_for('admin_login') }}" class="auth-link">← Back to Admin Login</a>
+        <a href="{{ url_for('portal_selection') }}" class="auth-link-muted">← Back to Portal Selection</a>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

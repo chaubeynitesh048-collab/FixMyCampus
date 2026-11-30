@@ -120,6 +120,110 @@ def test_admin_can_access_report_section(admin_client):
     assert b"aiChatFab" in res.data
 
 
+def test_student_forgot_password_flow(client):
+    """Tests student password reset and verifies demo accounts cannot be reset."""
+    client.post("/student/signup", data={
+        "full_name": "Nitesh Chaubey",
+        "college_id": "26CS051",
+        "password": "OldPassword@2026",
+        "confirm_password": "OldPassword@2026",
+    })
+
+    # Demo account cannot be reset
+    demo_res = client.post("/student/forgot-password", data={
+        "college_id": "DEMO-STUDENT",
+        "full_name": "Demo Student",
+        "new_password": "HackedPass@2026",
+        "confirm_password": "HackedPass@2026",
+    })
+    assert demo_res.status_code == 200
+    assert b"No active registered student" in demo_res.data
+
+    # Real student resets password
+    reset_res = client.post("/student/forgot-password", data={
+        "college_id": "26CS051",
+        "full_name": "Nitesh Chaubey",
+        "new_password": "NewPassword@2026",
+        "confirm_password": "NewPassword@2026",
+    }, follow_redirects=True)
+    assert reset_res.status_code == 200
+    assert b"Password reset successful" in reset_res.data
+
+    # Old password fails, new password works
+    bad_login = client.post("/student/login", data={
+        "college_id": "26CS051",
+        "password": "OldPassword@2026",
+    })
+    assert b"Invalid College ID or password" in bad_login.data
+
+    good_login = client.post("/student/login", data={
+        "college_id": "26CS051",
+        "password": "NewPassword@2026",
+    }, follow_redirects=False)
+    assert good_login.status_code == 302
+
+
+def test_staff_forgot_code_flow(client):
+    """Tests staff access code reset and login with new code."""
+    client.post("/staff/signup", data={
+        "full_name": "Ramesh Tech",
+        "mobile_number": "9123456789",
+        "department": "Plumber",
+        "staff_code": "OldStaff@2026",
+        "confirm_code": "OldStaff@2026",
+    })
+
+    reset_res = client.post("/staff/forgot-code", data={
+        "mobile_number": "9123456789",
+        "full_name": "Ramesh Tech",
+        "department": "Plumber",
+        "new_code": "NewStaff@2026",
+        "confirm_code": "NewStaff@2026",
+    }, follow_redirects=True)
+    assert reset_res.status_code == 200
+    assert b"Staff access code reset successful" in reset_res.data
+
+    good_login = client.post("/staff/login", data={
+        "mobile_number": "9123456789",
+        "staff_code": "NewStaff@2026",
+    }, follow_redirects=False)
+    assert good_login.status_code == 302
+
+
+def test_admin_forgot_password_flow(client, monkeypatch):
+    """Tests admin password reset gated by ADMIN_SETUP_TOKEN."""
+    monkeypatch.setenv("ADMIN_SETUP_TOKEN", "test-one-time-setup-token-for-automated-tests-2026")
+    client.post("/admin/setup", data={
+        "setup_token": "test-one-time-setup-token-for-automated-tests-2026",
+        "username": "campus.admin",
+        "password": "InitialAdminPass@2026",
+        "confirm_password": "InitialAdminPass@2026",
+    })
+
+    bad_token = client.post("/admin/forgot-password", data={
+        "setup_token": "wrong-token",
+        "username": "campus.admin",
+        "new_password": "UpdatedAdminPass@2026",
+        "confirm_password": "UpdatedAdminPass@2026",
+    })
+    assert b"Invalid admin setup token" in bad_token.data
+
+    reset_res = client.post("/admin/forgot-password", data={
+        "setup_token": "test-one-time-setup-token-for-automated-tests-2026",
+        "username": "campus.admin",
+        "new_password": "UpdatedAdminPass@2026",
+        "confirm_password": "UpdatedAdminPass@2026",
+    }, follow_redirects=True)
+    assert reset_res.status_code == 200
+    assert b"Admin password reset successful" in reset_res.data
+
+    good_login = client.post("/admin/login", data={
+        "username": "campus.admin",
+        "password": "UpdatedAdminPass@2026",
+    }, follow_redirects=False)
+    assert good_login.status_code == 302
+
+
 def test_unauthenticated_access_to_dashboard_redirects(client):
     """Ensures unauthenticated requests to protected admin views are redirected."""
     res = client.get("/dashboard")

@@ -9,7 +9,7 @@ import time
 import uuid
 import hmac
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta
 from dotenv import load_dotenv
 from flask import (
     Flask, render_template, request, redirect,
@@ -38,6 +38,7 @@ if (
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.getenv("RENDER") == "true"
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
 
 app.config["DATABASE"] = os.getenv("DATABASE", "campus_issues.db")
 app.config["UPLOAD_FOLDER"] = os.path.join(os.path.dirname(__file__), "static", "uploads")
@@ -413,6 +414,14 @@ def first_admin_setup():
     return render_template("admin_setup.html")
 
 
+def _start_user_session(user, role):
+    """Initialize a persistent authenticated session for the given user."""
+    session.clear()
+    session.permanent = True
+    session["auth_user_id"] = user["id"]
+    session["auth_role"] = role
+
+
 # ---------- STUDENT LOGIN ----------
 
 @app.route("/student/login", methods=["GET", "POST"])
@@ -425,16 +434,43 @@ def student_login():
         user = database.authenticate_student(college_id, password)
 
         if user:
-            session.clear()
-            session["auth_user_id"] = user["id"]
-            session["auth_role"] = "student"
-
+            _start_user_session(user, "student")
             flash("Student login successful!", "success")
             return redirect(url_for("index"))
 
         flash("Invalid College ID or password.", "danger")
 
     return render_template("student_login.html")
+
+
+# ---------- STUDENT FORGOT PASSWORD ----------
+
+@app.route("/student/forgot-password", methods=["GET", "POST"])
+def student_forgot_password():
+    if request.method == "POST":
+        college_id = request.form.get("college_id", "").strip()
+        full_name = request.form.get("full_name", "").strip()
+        new_password = request.form.get("new_password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        user = database.get_student_by_college_id(college_id) if college_id else None
+
+        if not college_id or not full_name:
+            flash("College ID and registered full name are required.", "danger")
+        elif not user or user.get("is_demo", 0) or user.get("status") != "active":
+            flash("No active registered student account found for that College ID.", "danger")
+        elif user["full_name"].strip().lower() != full_name.lower():
+            flash("Registered full name does not match this College ID.", "danger")
+        elif len(new_password) < 8:
+            flash("New password must contain at least 8 characters.", "danger")
+        elif new_password != confirm_password:
+            flash("Passwords do not match.", "danger")
+        else:
+            database.update_user_secret(user["id"], new_password, is_staff_code=False)
+            flash("Password reset successful! Please log in with your new password.", "success")
+            return redirect(url_for("student_login"))
+
+    return render_template("student_forgot.html")
 
 
 # ---------- STAFF LOGIN ----------
@@ -449,16 +485,47 @@ def staff_login():
         user = database.authenticate_staff(mobile_number, staff_code)
 
         if user:
-            session.clear()
-            session["auth_user_id"] = user["id"]
-            session["auth_role"] = "staff"
-
+            _start_user_session(user, "staff")
             flash("Staff login successful!", "success")
             return redirect(url_for("staff_portal"))
 
         flash("Invalid mobile number or staff code.", "danger")
 
     return render_template("staff_login.html")
+
+
+# ---------- STAFF FORGOT ACCESS CODE ----------
+
+@app.route("/staff/forgot-code", methods=["GET", "POST"])
+def staff_forgot_code():
+    if request.method == "POST":
+        mobile_number = request.form.get("mobile_number", "").strip()
+        full_name = request.form.get("full_name", "").strip()
+        department = request.form.get("department", "").strip()
+        new_code = request.form.get("new_code", "")
+        confirm_code = request.form.get("confirm_code", "")
+
+        user = database.get_staff_by_mobile(mobile_number) if mobile_number else None
+
+        if not all([mobile_number, full_name, department]):
+            flash("Mobile number, full name, and department are required.", "danger")
+        elif not user or user.get("is_demo", 0) or user.get("status") != "active":
+            flash("No active registered staff account found for that mobile number.", "danger")
+        elif (
+            user["full_name"].strip().lower() != full_name.lower()
+            or user.get("department") != department
+        ):
+            flash("Name or department does not match this staff account.", "danger")
+        elif len(new_code) < 8:
+            flash("New staff code must contain at least 8 characters.", "danger")
+        elif new_code != confirm_code:
+            flash("Staff codes do not match.", "danger")
+        else:
+            database.update_user_secret(user["id"], new_code, is_staff_code=True)
+            flash("Staff access code reset successful! Please log in.", "success")
+            return redirect(url_for("staff_login"))
+
+    return render_template("staff_forgot.html")
 
 
 # ---------- ADMIN LOGIN ----------
@@ -473,16 +540,42 @@ def admin_login():
         user = database.authenticate_admin(username, password)
 
         if user:
-            session.clear()
-            session["auth_user_id"] = user["id"]
-            session["auth_role"] = "admin"
-
+            _start_user_session(user, "admin")
             flash("Admin login successful!", "success")
             return redirect(url_for("admin_dashboard"))
 
         flash("Invalid admin credentials.", "danger")
 
     return render_template("admin_login.html")
+
+
+# ---------- ADMIN FORGOT PASSWORD ----------
+
+@app.route("/admin/forgot-password", methods=["GET", "POST"])
+def admin_forgot_password():
+    if request.method == "POST":
+        setup_token = request.form.get("setup_token", "")
+        expected_token = os.getenv("ADMIN_SETUP_TOKEN", "")
+        username = request.form.get("username", "").strip()
+        new_password = request.form.get("new_password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        user = database.get_admin_by_username(username) if username else None
+
+        if len(expected_token) < 32 or not hmac.compare_digest(setup_token, expected_token):
+            flash("Invalid admin setup token.", "danger")
+        elif not user or user.get("is_demo", 0) or user.get("status") != "active":
+            flash("No active non-demo admin account found for that username.", "danger")
+        elif len(new_password) < 12:
+            flash("New admin password must contain at least 12 characters.", "danger")
+        elif new_password != confirm_password:
+            flash("Passwords do not match.", "danger")
+        else:
+            database.update_user_secret(user["id"], new_password, is_staff_code=False)
+            flash("Admin password reset successful! Please log in.", "success")
+            return redirect(url_for("admin_login"))
+
+    return render_template("admin_forgot.html")
 
 
 def _register_staff_from_form(created_by=None, min_code_len=12):

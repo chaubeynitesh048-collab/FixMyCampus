@@ -37,8 +37,11 @@ def invalidate_stats_cache():
     _STATS_CACHE = {"data": None, "timestamp": 0}
 
 def get_db_path():
-    """Returns absolute or relative SQLite database path."""
-    return os.getenv("DATABASE", "campus_issues.db")
+    """Returns absolute SQLite database path."""
+    db_path = os.getenv("DATABASE", "campus_issues.db")
+    if os.path.isabs(db_path):
+        return db_path
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), db_path)
 
 def get_db():
     """
@@ -865,6 +868,43 @@ def get_user_by_id(user_id):
     ).fetchone()
 
     return dict(row) if row else None
+
+
+def get_staff_by_mobile(mobile_number):
+    """Find a staff member using their registered mobile number."""
+    conn = get_db()
+    row = conn.execute("""
+        SELECT * FROM users
+        WHERE role = 'staff' AND mobile_number = ?
+    """, (mobile_number.strip(),)).fetchone()
+    return dict(row) if row else None
+
+
+def get_admin_by_username(username):
+    """Find an admin account using their username."""
+    conn = get_db()
+    row = conn.execute("""
+        SELECT * FROM users
+        WHERE role = 'admin' AND username = ?
+    """, (username.strip(),)).fetchone()
+    return dict(row) if row else None
+
+
+def update_user_secret(user_id, new_secret, is_staff_code=False):
+    """Update a user's password_hash or staff_code_hash."""
+    conn = get_db()
+    secret_hash = generate_password_hash(new_secret)
+    if is_staff_code:
+        conn.execute(
+            "UPDATE users SET staff_code_hash = ? WHERE id = ?",
+            (secret_hash, user_id),
+        )
+    else:
+        conn.execute(
+            "UPDATE users SET password_hash = ? WHERE id = ?",
+            (secret_hash, user_id),
+        )
+    conn.commit()
 
 
 def ensure_demo_accounts():
