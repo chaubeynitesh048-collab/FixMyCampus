@@ -53,10 +53,34 @@ def test_demo_student_can_login_but_cannot_submit_complaint(client):
     assert blocked.status_code == 403
 
 
-def test_public_student_signup_is_disabled(client):
-    response = client.get("/student/signup")
-    assert response.status_code == 302
-    assert response.headers["Location"].endswith("/student/login")
+def test_public_student_signup_allows_fresh_registration(client):
+    get_res = client.get("/student/signup")
+    assert get_res.status_code == 200
+    assert b"Student Registration" in get_res.data
+
+    signup_res = client.post("/student/signup", data={
+        "full_name": "Fresh Student",
+        "college_id": "CS-2026-999",
+        "password": "FreshPassword@2026",
+        "confirm_password": "FreshPassword@2026",
+    }, follow_redirects=False)
+    assert signup_res.status_code == 302
+    assert signup_res.headers["Location"].endswith("/student/login")
+
+    login_res = client.post("/student/login", data={
+        "college_id": "CS-2026-999",
+        "password": "FreshPassword@2026",
+    }, follow_redirects=False)
+    assert login_res.status_code == 302
+
+    dup_res = client.post("/student/signup", data={
+        "full_name": "Duplicate Student",
+        "college_id": "CS-2026-999",
+        "password": "FreshPassword@2026",
+        "confirm_password": "FreshPassword@2026",
+    })
+    assert dup_res.status_code == 200
+    assert b"already registered" in dup_res.data
 
 
 def test_first_admin_setup_is_one_time(client):

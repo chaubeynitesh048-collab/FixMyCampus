@@ -68,6 +68,27 @@ def test_demo_account_read_only_restriction(client):
     assert blocked.status_code == 403
 
 
+def test_student_fresh_signup_and_login(client):
+    """Tests fresh student self-registration and subsequent login."""
+    page = client.get("/student/signup")
+    assert page.status_code == 200
+
+    res = client.post("/student/signup", data={
+        "full_name": "Priya Nair",
+        "college_id": "EC-2026-101",
+        "password": "StudentPass@2026",
+        "confirm_password": "StudentPass@2026",
+    }, follow_redirects=True)
+    assert res.status_code == 200
+    assert b"Registration successful" in res.data
+
+    login_res = client.post("/student/login", data={
+        "college_id": "EC-2026-101",
+        "password": "StudentPass@2026",
+    }, follow_redirects=True)
+    assert login_res.status_code == 200
+
+
 def test_unauthenticated_access_to_dashboard_redirects(client):
     """Ensures unauthenticated requests to protected admin views are redirected."""
     res = client.get("/dashboard")

@@ -322,12 +322,44 @@ def role_required(*allowed_roles):
     return decorator
 
 
+def _register_student_from_form(created_by=None):
+    """Validate student registration form input and persist a new student account."""
+    full_name = request.form.get("full_name", "").strip()
+    college_id = request.form.get("college_id", "").strip()
+    password = request.form.get("password", "")
+    confirm = request.form.get("confirm_password", "")
+
+    if not full_name or not college_id:
+        return False, "Name and College ID are required.", "danger"
+    if len(password) < 8:
+        return False, "Password must contain at least 8 characters.", "danger"
+    if password != confirm:
+        return False, "Passwords do not match.", "danger"
+
+    try:
+        database.create_student_account(
+            full_name, college_id, password, created_by=created_by
+        )
+        return True, "Student account created successfully.", "success"
+    except sqlite3.IntegrityError:
+        return False, "This College ID is already registered.", "danger"
+    except sqlite3.Error:
+        app.logger.exception("Student account creation failed")
+        return False, "Database error. Please try again.", "danger"
+
+
 # ---------- STUDENT SIGNUP ----------
 
 @app.route("/student/signup", methods=["GET", "POST"])
 def student_signup():
-    flash("Student accounts are created by authorized staff or admin.", "info")
-    return redirect(url_for("student_login"))
+    if request.method == "POST":
+        ok, message, category = _register_student_from_form(created_by=None)
+        if ok:
+            flash("Registration successful! Please log in with your College ID.", "success")
+            return redirect(url_for("student_login"))
+        flash(message, category)
+
+    return render_template("student_signup.html")
 
 
 # ---------- FIRST ADMIN SETUP (ONE TIME) ----------
@@ -497,30 +529,12 @@ def admin_create_staff():
 @role_required("admin", "staff")
 def create_student():
     if request.method == "POST":
-        full_name = request.form.get("full_name", "").strip()
-        college_id = request.form.get("college_id", "").strip()
-        password = request.form.get("password", "")
-        confirm = request.form.get("confirm_password", "")
-
-        if not full_name or not college_id:
-            flash("Name and College ID are required.", "danger")
-        elif len(password) < 8:
-            flash("Password must contain at least 8 characters.", "danger")
-        elif password != confirm:
-            flash("Passwords do not match.", "danger")
-        else:
-            try:
-                database.create_student_account(
-                    full_name, college_id, password,
-                    created_by=session["auth_user_id"]
-                )
-                flash("Student account created successfully.", "success")
-                return redirect(url_for("create_student"))
-            except sqlite3.IntegrityError:
-                flash("This College ID is already registered.", "danger")
-            except sqlite3.Error:
-                app.logger.exception("Student account creation failed")
-                flash("Database error. Please try again.", "danger")
+        ok, message, category = _register_student_from_form(
+            created_by=session["auth_user_id"]
+        )
+        flash(message, category)
+        if ok:
+            return redirect(url_for("create_student"))
 
     return render_template("create_student.html")
 
