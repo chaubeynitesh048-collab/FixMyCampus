@@ -1,17 +1,65 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="https://cdn.tailwindcss.com"></script><title>First Admin Setup | FixMyCampus</title></head>
-<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
-<div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
-<h1 class="text-3xl font-bold text-blue-700 text-center">FixMyCampus</h1>
-<h2 class="text-xl font-semibold text-center mt-4">One-time Admin Setup</h2>
-<p class="text-sm text-slate-500 text-center mt-2">This setup closes permanently after the first real admin is created.</p>
-{% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}
-<p class="mt-4 p-3 rounded bg-red-100 text-red-700">{{ message }}</p>{% endfor %}{% endwith %}
-<form method="POST" class="mt-6 space-y-4">
-<input name="setup_token" type="password" placeholder="One-time setup token" required class="w-full border rounded-lg p-3">
-<input name="username" type="text" placeholder="Admin username" required class="w-full border rounded-lg p-3">
-<input name="password" type="password" minlength="12" placeholder="Password (12+ characters)" required class="w-full border rounded-lg p-3">
-<input name="confirm_password" type="password" minlength="12" placeholder="Confirm password" required class="w-full border rounded-lg p-3">
-<button class="w-full bg-slate-800 text-white p-3 rounded-lg font-semibold">Create First Admin</button>
-</form></div></body></html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>First Admin Setup | FixMyCampus</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23a78bfa'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body class="theme-admin">
+  <main class="auth-wrapper">
+    <section class="auth-card">
+      <header class="auth-header">
+        <div class="auth-logo">🏫</div>
+        <h1 class="auth-brand">FixMy<span>Campus</span></h1>
+        <div class="role-pill">⚙️ One-Time Setup</div>
+        <h2 class="auth-title">First Admin Setup</h2>
+        <p class="auth-subtitle">This setup closes permanently after the first real admin is created.</p>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-list">
+            {% for category, message in messages %}
+              <div class="flash-msg flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" class="auth-form">
+        <div class="form-group">
+          <label for="setup_token" class="form-label">One-Time Setup Token</label>
+          <input id="setup_token" name="setup_token" type="password" placeholder="Paste ADMIN_SETUP_TOKEN"
+                 required class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label for="username" class="form-label">Admin Username</label>
+          <input id="username" name="username" type="text" placeholder="Choose admin username"
+                 autocomplete="username" required class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label for="password" class="form-label">Password (12+ characters)</label>
+          <input id="password" name="password" type="password" minlength="12" placeholder="Create strong password"
+                 autocomplete="new-password" required class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label for="confirm_password" class="form-label">Confirm Password</label>
+          <input id="confirm_password" name="confirm_password" type="password" minlength="12" placeholder="Re-enter password"
+                 autocomplete="new-password" required class="form-input">
+        </div>
+
+        <button type="submit" class="btn-submit">Create First Admin</button>
+      </form>
+
+      <footer class="auth-links">
+        <a href="{{ url_for('admin_login') }}" class="auth-link-muted">← Back to Admin Login</a>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

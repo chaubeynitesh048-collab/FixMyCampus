@@ -1,48 +1,68 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <title>Student Signup | FixMyCampus</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Signup | FixMyCampus</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2338bdf8'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
 </head>
-<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+<body class="theme-student">
+  <main class="auth-wrapper">
+    <section class="auth-card">
+      <header class="auth-header">
+        <div class="auth-logo">🏫</div>
+        <h1 class="auth-brand">FixMy<span>Campus</span></h1>
+        <div class="role-pill">🎓 Student Registration</div>
+        <h2 class="auth-title">Student Registration</h2>
+        <p class="auth-subtitle">Create your student account</p>
+      </header>
 
-<div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
-    <h1 class="text-3xl font-bold text-blue-700 text-center">FixMyCampus</h1>
-    <h2 class="text-xl font-semibold text-center mt-4">Student Registration</h2>
-    <p class="text-gray-500 text-center text-sm mt-2">Create your student account</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-list">
+            {% for category, message in messages %}
+              <div class="flash-msg flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-            <p class="mt-4 p-3 rounded bg-red-100 text-red-700">{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+      <form method="POST" class="auth-form">
+        <div class="form-group">
+          <label for="full_name" class="form-label">Full Name</label>
+          <input id="full_name" name="full_name" type="text" placeholder="Full Name"
+                 required class="form-input">
+        </div>
 
-    <form method="POST" class="mt-6 space-y-4">
-        <input name="full_name" type="text" placeholder="Full Name"
-               required class="w-full border rounded-lg p-3">
+        <div class="form-group">
+          <label for="college_id" class="form-label">College ID / Roll Number</label>
+          <input id="college_id" name="college_id" type="text" placeholder="College ID / Roll Number"
+                 required class="form-input">
+        </div>
 
-        <input name="college_id" type="text" placeholder="College ID / Roll Number"
-               required class="w-full border rounded-lg p-3">
+        <div class="form-group">
+          <label for="password" class="form-label">Create Password</label>
+          <input id="password" name="password" type="password" placeholder="Create Password"
+                 minlength="8" autocomplete="new-password" required class="form-input">
+        </div>
 
-        <input name="password" type="password" placeholder="Create Password"
-               minlength="8" required class="w-full border rounded-lg p-3">
+        <div class="form-group">
+          <label for="confirm_password" class="form-label">Confirm Password</label>
+          <input id="confirm_password" name="confirm_password" type="password" placeholder="Confirm Password"
+                 minlength="8" autocomplete="new-password" required class="form-input">
+        </div>
 
-        <input name="confirm_password" type="password" placeholder="Confirm Password"
-               minlength="8" required class="w-full border rounded-lg p-3">
+        <button type="submit" class="btn-submit">Create Account</button>
+      </form>
 
-        <button type="submit"
-                class="w-full bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-lg font-semibold">
-            Create Account
-        </button>
-    </form>
-
-    <p class="text-center mt-5 text-sm">
-        Already registered?
-        <a href="{{ url_for('student_login') }}" class="text-blue-600 font-semibold">Login</a>
-    </p>
-</div>
+      <footer class="auth-links">
+        <p class="auth-subtitle">
+          Already registered?
+          <a href="{{ url_for('student_login') }}" class="auth-link">Login</a>
+        </p>
+      </footer>
+    </section>
+  </main>
 </body>
 </html>

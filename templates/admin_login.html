@@ -1,43 +1,65 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <title>Admin Login | FixMyCampus</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login | FixMyCampus</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23a78bfa'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
 </head>
-<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+<body class="theme-admin">
+  <main class="auth-wrapper">
+    <section class="auth-card">
+      <header class="auth-header">
+        <div class="auth-logo">🏫</div>
+        <h1 class="auth-brand">FixMy<span>Campus</span></h1>
+        <div class="role-pill">🛡️ Admin Portal</div>
+        <h2 class="auth-title">Administrator Login</h2>
+        <p class="auth-subtitle">Restricted administrative &amp; SLA oversight access</p>
+      </header>
 
-<div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
-    <h1 class="text-3xl font-bold text-blue-700 text-center">FixMyCampus</h1>
-    <h2 class="text-xl font-semibold text-center mt-4">Administrator Login</h2>
-    <p class="text-gray-500 text-center text-sm mt-2">Restricted administrative access</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-list">
+            {% for category, message in messages %}
+              <div class="flash-msg flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-            <p class="mt-4 p-3 rounded bg-red-100 text-red-700">{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+      <form method="POST" class="auth-form">
+        <div class="form-group">
+          <label for="username" class="form-label">Admin Username</label>
+          <input id="username" name="username" type="text" placeholder="Enter admin username"
+                 autocomplete="username" required class="form-input">
+        </div>
 
-    <form method="POST" class="mt-6 space-y-4">
-        <input name="username" type="text" placeholder="Admin Username"
-               required class="w-full border rounded-lg p-3">
+        <div class="form-group">
+          <label for="password" class="form-label">Admin Password</label>
+          <input id="password" name="password" type="password" placeholder="Enter admin password"
+                 autocomplete="current-password" required class="form-input">
+        </div>
 
-        <input name="password" type="password" placeholder="Admin Password"
-               required class="w-full border rounded-lg p-3">
+        <button type="submit" class="btn-submit">Admin Login →</button>
+      </form>
 
-        <button type="submit"
-                class="w-full bg-slate-800 hover:bg-slate-900 text-white p-3 rounded-lg font-semibold">
-            Admin Login
-        </button>
-    </form>
-<div class="mt-6 rounded-lg bg-violet-50 p-4 text-sm text-violet-900">
-<strong>Demo access (read-only)</strong><br>
-Username: <code>demo.admin</code><br>
-Password: <code>DemoAdmin@2026</code>
-</div>
-<a href="{{ url_for('first_admin_setup') }}" class="block text-center mt-5 text-sm text-blue-600">First-time admin setup</a>
-</div>
+      <div class="demo-box">
+        <span class="demo-box-title">Demo access (read-only)</span>
+        <div class="demo-row"><span>Username</span><code>demo.admin</code></div>
+        <div class="demo-row"><span>Password</span><code>DemoAdmin@2026</code></div>
+      </div>
+
+      <footer class="auth-links">
+        <a href="{{ url_for('first_admin_setup') }}" class="auth-link">First-time admin setup</a>
+        <a href="{{ url_for('portal_selection') }}" class="auth-link-muted">← Back to Portal Selection</a>
+        <div class="portal-switch">
+          <a href="{{ url_for('student_login') }}">Student Login</a>
+          <span>•</span>
+          <a href="{{ url_for('staff_login') }}">Staff Login</a>
+        </div>
+      </footer>
+    </section>
+  </main>
 </body>
 </html>
