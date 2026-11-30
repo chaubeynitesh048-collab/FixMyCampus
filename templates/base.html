@@ -27,7 +27,7 @@
       <!-- Desktop Nav Links -->
       <ul class="nav-links">
         <li><a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">Home</a></li>
-        {% if current_user.role == 'Student' %}<li><a href="{{ url_for('report') }}" class="{% if request.endpoint == 'report' %}active{% endif %}">Report Issue</a></li>{% endif %}
+        {% if current_user.role in ['Student', 'Admin'] or current_user.is_staff %}<li><a href="{{ url_for('report') }}" class="{% if request.endpoint == 'report' %}active{% endif %}">Report Issue</a></li>{% endif %}
         <li><a href="{{ url_for('public_board') }}" class="{% if request.endpoint == 'public_board' %}active{% endif %}">Public Board</a></li>
         <li><a href="{{ url_for('track') }}" class="{% if request.endpoint == 'track' %}active{% endif %}">Track</a></li>
         {% if current_user.is_staff %}<li><a href="{{ url_for('staff_portal') }}" class="{% if request.endpoint == 'staff_portal' %}active{% endif %}">Staff Portal</a></li>{% endif %}
@@ -46,7 +46,7 @@
         </button>
 
         <!-- Primary CTA -->
-        {% if current_user.role == 'Student' and not is_demo_user %}
+        {% if (current_user.role in ['Student', 'Admin'] or current_user.is_staff) and not is_demo_user %}
         <a href="{{ url_for('report') }}" class="btn btn-primary btn-sm">
           <span>➕</span><span>Report Problem</span>
         </a>
@@ -91,7 +91,7 @@
         <span>📋</span>
         <span>Board</span>
       </a>
-      {% if current_user.role == 'Student' and not is_demo_user %}
+      {% if (current_user.role in ['Student', 'Admin'] or current_user.is_staff) and not is_demo_user %}
       <a href="{{ url_for('report') }}" class="mobile-nav-item {% if request.endpoint == 'report' %}active{% endif %}" style="color: var(--primary); font-weight: 700;"><span>📸</span><span>Report</span></a>
       {% endif %}
       <a href="{{ url_for('track') }}" class="mobile-nav-item {% if request.endpoint == 'track' %}active{% endif %}">
@@ -120,6 +120,39 @@
       </div>
     </div>
   </div>
+
+  <!-- Floating AI Campus Assistant Widget -->
+  <button type="button" id="aiChatFab" class="ai-chat-fab" aria-label="Open FixMyCampus AI Assistant" title="AI Campus Assistant (Alt+A)">
+    <span>🤖</span>
+    <span>AI Assistant</span>
+  </button>
+
+  <section id="aiChatDrawer" class="ai-chat-drawer" aria-label="FixMyCampus AI Assistant" style="display: none;">
+    <header class="ai-chat-header">
+      <div>
+        <div class="ai-chat-title">🤖 FixMyCampus AI Assistant</div>
+        <div class="ai-chat-subtitle">Auto-triage, SLA rules, emergency contacts &amp; ticket drafting</div>
+      </div>
+      <button type="button" id="aiChatCloseBtn" class="ai-chat-close" aria-label="Close AI Assistant">&times;</button>
+    </header>
+
+    <div id="aiChatMessages" class="ai-chat-messages">
+      <div class="ai-msg ai-msg-bot">
+        Hello! Describe a campus issue (e.g., <em>"Fan sparking in Room 204"</em>) and I can draft your complaint ticket, or ask about the 48h SLA &amp; emergency contacts.
+      </div>
+    </div>
+
+    <div class="ai-chat-chips">
+      <button type="button" class="ai-chip" data-query="Ceiling fan in Room 204 is sparking">⚡ Fan sparking</button>
+      <button type="button" class="ai-chip" data-query="What happens after 48 hours SLA?">⏱️ 48h SLA rule</button>
+      <button type="button" class="ai-chip" data-query="Campus emergency contacts">🚨 Emergency help</button>
+    </div>
+
+    <form id="aiChatForm" class="ai-chat-form">
+      <input id="aiChatInput" type="text" class="ai-chat-input" placeholder="Ask AI or describe an issue..." autocomplete="off" required>
+      <button type="submit" id="aiChatSendBtn" class="btn btn-primary btn-sm">Send</button>
+    </form>
+  </section>
 
   <!-- Footer -->
   <footer class="footer">

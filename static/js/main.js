@@ -15,6 +15,8 @@ document.addEventListener("DOMContentLoaded", () => {
   initUpvoting();
   initPhotoUploader();
   initAiAssist();
+  initAiChatBox();
+  initTechnicianCopilot();
   initStarRating();
   initRoleSwitcher();
   initCharts();
@@ -83,6 +85,8 @@ function initPhotoUploader() {
   const fileInput = document.getElementById("photoInput");
   const previewGrid = document.getElementById("photoPreviews");
   const cameraBtn = document.getElementById("cameraBtn");
+  const galleryBtn = document.getElementById("galleryBtn");
+  const cameraStatusMsg = document.getElementById("cameraStatusMsg");
   const cameraModal = document.getElementById("cameraModal");
   const videoElem = document.getElementById("cameraVideo");
   const captureBtn = document.getElementById("cameraCaptureBtn");
@@ -94,7 +98,26 @@ function initPhotoUploader() {
   const maxPhotos = 3;
   let selectedFiles = [];
 
-  dropzone.addEventListener("click", () => fileInput.click());
+  function showCameraStatus(msg) {
+    if (!cameraStatusMsg) return;
+    if (!msg) {
+      cameraStatusMsg.style.display = "none";
+      cameraStatusMsg.textContent = "";
+    } else {
+      cameraStatusMsg.style.display = "block";
+      cameraStatusMsg.textContent = msg;
+    }
+  }
+
+  function openGalleryPicker() {
+    fileInput.removeAttribute("capture");
+    fileInput.click();
+  }
+
+  dropzone.addEventListener("click", openGalleryPicker);
+  if (galleryBtn) {
+    galleryBtn.addEventListener("click", openGalleryPicker);
+  }
 
   fileInput.addEventListener("change", async () => {
     if (fileInput.files) {
@@ -108,18 +131,46 @@ function initPhotoUploader() {
     }
   });
 
+  async function requestCameraStream() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error("Camera API is unavailable in this browser or requires HTTPS.");
+    }
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false
+      });
+    } catch (firstErr) {
+      // Fallback to any available webcam/camera (common on laptops/desktops)
+      return await navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: false
+      });
+    }
+  }
+
   // Camera Capture via getUserMedia
   if (cameraBtn && cameraModal && videoElem && captureBtn) {
     cameraBtn.addEventListener("click", async () => {
+      showCameraStatus("");
+      if (selectedFiles.length >= maxPhotos) {
+        showCameraStatus("Maximum of 3 photos reached. Remove one before taking another.");
+        return;
+      }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment" },
-          audio: false
-        });
+        stream = await requestCameraStream();
         videoElem.srcObject = stream;
         cameraModal.style.display = "flex";
+        await videoElem.play().catch(() => {});
       } catch (err) {
-        // Fallback to native camera input capture
+        console.warn("Camera open error:", err);
+        showCameraStatus(
+          "Could not open live camera (" +
+            (err.name === "NotAllowedError"
+              ? "camera permission denied in browser"
+              : "no accessible camera or HTTPS required") +
+            "). Opening file picker instead."
+        );
         fileInput.setAttribute("capture", "environment");
         fileInput.click();
       }
@@ -134,6 +185,10 @@ function initPhotoUploader() {
       ctx.drawImage(videoElem, 0, 0);
 
       canvas.toBlob((blob) => {
+        if (!blob) {
+          stopCamera();
+          return;
+        }
         const file = new File([blob], `camera_${Date.now()}.jpg`, { type: "image/jpeg" });
         if (selectedFiles.length < maxPhotos) {
           selectedFiles.push(file);
@@ -146,6 +201,10 @@ function initPhotoUploader() {
     if (closeCamBtn) {
       closeCamBtn.addEventListener("click", stopCamera);
     }
+
+    cameraModal.addEventListener("click", (e) => {
+      if (e.target === cameraModal) stopCamera();
+    });
   }
 
   function stopCamera() {
@@ -153,6 +212,7 @@ function initPhotoUploader() {
       stream.getTracks().forEach((track) => track.stop());
       stream = null;
     }
+    if (videoElem) videoElem.srcObject = null;
     if (cameraModal) cameraModal.style.display = "none";
   }
 
@@ -226,21 +286,96 @@ function compressImage(file, maxWidth = 1200, maxHeight = 1200, quality = 0.8) {
           "image/jpeg",
           quality
         );
-      };
+      img.onerror = () => resolve(file);
     };
+    reader.onerror = () => resolve(file);
   });
 }
 
 /* ---------------- 4. Local Smart AI Auto-Assist ---------------- */
+function applyDraftToReportForm(draft) {
+  if (!draft) return;
+  const descInput = document.getElementById("descriptionInput");
+  const titleInput = document.getElementById("titleInput");
+  const catSelect = document.getElementById("categorySelect");
+  const urgSelect = document.getElementById("urgencySelect");
+  const deptSelect = document.getElementById("deptSelect");
+
+  if (descInput && draft.description && !descInput.value.trim()) {
+    descInput.value = draft.description;
+  }
+  if (titleInput && (draft.suggestedTitle || draft.title) && !titleInput.value.trim()) {
+    titleInput.value = draft.suggestedTitle || draft.title;
+  }
+  if (catSelect && draft.category) catSelect.value = draft.category;
+  if (urgSelect && draft.urgency) urgSelect.value = draft.urgency;
+  if (deptSelect && (draft.suggestedDepartment || draft.assigned_department)) {
+    deptSelect.value = draft.suggestedDepartment || draft.assigned_department;
+  }
+}
+
+async function checkDuplicateTickets(title, description, location) {
+  const alertBox = document.getElementById("duplicateAlertBox");
+  const listEl = document.getElementById("duplicateList");
+  if (!alertBox || !listEl || (!title && !description)) return;
+
+  try {
+    const res = await fetch("/api/ai/duplicates", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, description, location })
+    });
+    const data = await res.json();
+    if (data.success && data.duplicates && data.duplicates.length > 0) {
+      listEl.innerHTML = "";
+      data.duplicates.forEach((dup) => {
+        const link = document.createElement("a");
+        link.href = `/complaint/${dup.id}`;
+        link.style.color = "#92400e";
+        link.style.fontWeight = "600";
+        link.textContent = `${dup.complaint_id}: ${dup.title} (${dup.status}, ${dup.upvotes} upvotes)`;
+        listEl.appendChild(link);
+      });
+      alertBox.style.display = "block";
+    } else {
+      alertBox.style.display = "none";
+    }
+  } catch (err) {
+    console.warn("Duplicate check failed:", err);
+  }
+}
+
 function initAiAssist() {
   const assistBtn = document.getElementById("aiAssistBtn");
   const descInput = document.getElementById("descriptionInput");
+  const titleInput = document.getElementById("titleInput");
+  const locSelect = document.getElementById("locationSelect");
   const resultBox = document.getElementById("aiResultBox");
   const applyBtn = document.getElementById("aiApplyBtn");
 
   if (!assistBtn || !descInput || !resultBox) return;
 
+  // Hydrate draft sent from Floating AI Chat Box
+  try {
+    const pendingDraft = sessionStorage.getItem("fmc_ai_draft");
+    if (pendingDraft) {
+      applyDraftToReportForm(JSON.parse(pendingDraft));
+      sessionStorage.removeItem("fmc_ai_draft");
+    }
+  } catch (e) {}
+
   let currentSuggestion = null;
+
+  descInput.addEventListener("blur", () => {
+    const desc = descInput.value.trim();
+    if (desc.length >= 12) {
+      checkDuplicateTickets(
+        titleInput ? titleInput.value.trim() : "",
+        desc,
+        locSelect ? locSelect.value : ""
+      );
+    }
+  });
 
   assistBtn.addEventListener("click", async () => {
     const desc = descInput.value.trim();
@@ -268,6 +403,11 @@ function initAiAssist() {
         document.getElementById("aiSuggestedDept").textContent = data.suggestedDepartment;
         document.getElementById("aiSuggestedSummary").textContent = data.oneLineSummary;
         resultBox.style.display = "block";
+        checkDuplicateTickets(
+          data.suggestedTitle,
+          desc,
+          locSelect ? locSelect.value : ""
+        );
       }
     } catch (err) {
       console.warn("AI assist failed:", err);
@@ -280,19 +420,193 @@ function initAiAssist() {
   if (applyBtn) {
     applyBtn.addEventListener("click", () => {
       if (!currentSuggestion) return;
-      const titleInput = document.getElementById("titleInput");
-      const catSelect = document.getElementById("categorySelect");
-      const urgSelect = document.getElementById("urgencySelect");
-      const deptSelect = document.getElementById("deptSelect");
-
-      if (titleInput && !titleInput.value.trim()) titleInput.value = currentSuggestion.suggestedTitle;
-      if (catSelect) catSelect.value = currentSuggestion.category;
-      if (urgSelect) urgSelect.value = currentSuggestion.urgency;
-      if (deptSelect) deptSelect.value = currentSuggestion.suggestedDepartment;
-
+      applyDraftToReportForm(currentSuggestion);
       resultBox.style.display = "none";
     });
   }
+}
+
+/* ---------------- 4b. Floating AI Campus Assistant Chat Box ---------------- */
+function initAiChatBox() {
+  const fab = document.getElementById("aiChatFab");
+  const drawer = document.getElementById("aiChatDrawer");
+  const closeBtn = document.getElementById("aiChatCloseBtn");
+  const form = document.getElementById("aiChatForm");
+  const input = document.getElementById("aiChatInput");
+  const messagesEl = document.getElementById("aiChatMessages");
+
+  if (!fab || !drawer || !form || !input || !messagesEl) return;
+
+  const history = [];
+
+  function setDrawerOpen(open) {
+    drawer.style.display = open ? "flex" : "none";
+    if (open) input.focus();
+  }
+
+  fab.addEventListener("click", () => {
+    const isHidden = drawer.style.display === "none" || !drawer.style.display;
+    setDrawerOpen(isHidden);
+  });
+
+  if (closeBtn) {
+    closeBtn.addEventListener("click", () => setDrawerOpen(false));
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.altKey && e.key.toLowerCase() === "a") {
+      e.preventDefault();
+      const isHidden = drawer.style.display === "none" || !drawer.style.display;
+      setDrawerOpen(isHidden);
+    } else if (e.key === "Escape" && drawer.style.display === "flex") {
+      setDrawerOpen(false);
+    }
+  });
+
+  function appendMessage(text, isUser, draftTicket, originalQuery) {
+    const bubble = document.createElement("div");
+    bubble.className = `ai-msg ${isUser ? "ai-msg-user" : "ai-msg-bot"}`;
+    bubble.textContent = text;
+
+    if (!isUser && draftTicket) {
+      const card = document.createElement("div");
+      card.className = "ai-draft-card";
+
+      const titleLine = document.createElement("div");
+      const strongEl = document.createElement("strong");
+      strongEl.textContent = "Draft Ready: ";
+      titleLine.appendChild(strongEl);
+      titleLine.appendChild(
+        document.createTextNode(`${draftTicket.category} · ${draftTicket.urgency}`)
+      );
+
+      const deptLine = document.createElement("div");
+      deptLine.textContent = `Dispatch: ${draftTicket.suggestedDepartment}`;
+
+      const applyBtn = document.createElement("button");
+      applyBtn.type = "button";
+      applyBtn.className = "btn btn-primary btn-sm";
+      applyBtn.style.marginTop = "0.45rem";
+      applyBtn.style.width = "100%";
+      applyBtn.textContent = "Apply Draft to Report Form →";
+      applyBtn.addEventListener("click", () => {
+        const draftPayload = {
+          ...draftTicket,
+          description: originalQuery || ""
+        };
+        if (document.getElementById("descriptionInput")) {
+          applyDraftToReportForm(draftPayload);
+          setDrawerOpen(false);
+        } else {
+          try {
+            sessionStorage.setItem("fmc_ai_draft", JSON.stringify(draftPayload));
+          } catch (e) {}
+          window.location.href = "/report";
+        }
+      });
+      card.appendChild(titleLine);
+      card.appendChild(deptLine);
+      card.appendChild(applyBtn);
+      bubble.appendChild(card);
+    }
+
+    messagesEl.appendChild(bubble);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  async function sendChatQuery(query) {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+
+    appendMessage(trimmed, true, null, trimmed);
+    history.push({ role: "user", text: trimmed });
+    input.value = "";
+
+    try {
+      const res = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: trimmed, history })
+      });
+      const data = await res.json();
+      const reply = data.reply || data.error || "Unable to reach AI assistant.";
+      history.push({ role: "assistant", text: reply });
+      appendMessage(reply, false, data.draftTicket || null, trimmed);
+    } catch (err) {
+      appendMessage("Network error while contacting AI Assistant. Please try again.", false, null, trimmed);
+    }
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    sendChatQuery(input.value);
+  });
+
+  document.querySelectorAll(".ai-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const q = chip.getAttribute("data-query");
+      if (q) sendChatQuery(q);
+    });
+  });
+}
+
+/* ---------------- 4c. AI Technician Copilot ---------------- */
+function initTechnicianCopilot() {
+  const btn = document.getElementById("aiCopilotBtn");
+  const box = document.getElementById("aiCopilotBox");
+  const body = document.getElementById("aiCopilotBody");
+  if (!btn || !box || !body) return;
+
+  btn.addEventListener("click", async () => {
+    const complaintId = btn.getAttribute("data-id");
+    if (!complaintId) return;
+
+    btn.disabled = true;
+    btn.textContent = "Loading Copilot...";
+    try {
+      const res = await fetch(`/api/ai/copilot/${complaintId}`);
+      const data = await res.json();
+      if (data.success) {
+        body.innerHTML = "";
+
+        const cautionP = document.createElement("p");
+        cautionP.style.marginBottom = "0.5rem";
+        const cautionLabel = document.createElement("strong");
+        cautionLabel.textContent = "Safety Caution: ";
+        cautionP.appendChild(cautionLabel);
+        cautionP.appendChild(document.createTextNode(data.safetyCaution || ""));
+
+        const toolsP = document.createElement("p");
+        toolsP.style.marginBottom = "0.5rem";
+        const toolsLabel = document.createElement("strong");
+        toolsLabel.textContent = "Required Tools: ";
+        toolsP.appendChild(toolsLabel);
+        toolsP.appendChild(document.createTextNode((data.requiredTools || []).join(", ")));
+
+        const stepsLabel = document.createElement("strong");
+        stepsLabel.textContent = "Diagnostic Steps:";
+        const ol = document.createElement("ol");
+        ol.style.paddingLeft = "1.25rem";
+        ol.style.marginTop = "0.25rem";
+        (data.steps || []).forEach((s) => {
+          const li = document.createElement("li");
+          li.textContent = s;
+          ol.appendChild(li);
+        });
+
+        body.appendChild(cautionP);
+        body.appendChild(toolsP);
+        body.appendChild(stepsLabel);
+        body.appendChild(ol);
+        box.style.display = "block";
+      }
+    } catch (err) {
+      console.warn("Copilot fetch failed:", err);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = "<span>🤖</span><span>AI Repair Copilot</span>";
+    }
+  });
 }
 
 /* ---------------- 5. Star Rating ---------------- */

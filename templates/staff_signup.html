@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Registration | FixMyCampus</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2334d399'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body class="theme-staff">
+  <main class="auth-wrapper">
+    <section class="auth-card">
+      <header class="auth-header">
+        <div class="auth-logo">🏫</div>
+        <h1 class="auth-brand">FixMy<span>Campus</span></h1>
+        <div class="role-pill">🔧 Staff Registration</div>
+        <h2 class="auth-title">New Staff Registration</h2>
+        <p class="auth-subtitle">Register your department staff account to manage campus work orders</p>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-list">
+            {% for category, message in messages %}
+              <div class="flash-msg flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" class="auth-form">
+        <div class="form-group">
+          <label for="full_name" class="form-label">Full Name</label>
+          <input id="full_name" name="full_name" type="text" placeholder="e.g. Ramesh Sundaram"
+                 required class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label for="mobile_number" class="form-label">10-Digit Mobile Number</label>
+          <input id="mobile_number" name="mobile_number" type="tel" placeholder="10 Digit Mobile Number"
+                 pattern="[0-9]{10}" maxlength="10" required class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label for="department" class="form-label">Department</label>
+          <select id="department" name="department" required class="form-select">
+            <option value="">Select Department</option>
+            <option value="Warden">Warden</option>
+            <option value="Electrician">Electrician</option>
+            <option value="Plumber">Plumber</option>
+            <option value="Housekeeping">Housekeeping</option>
+            <option value="IT Support">IT Support</option>
+            <option value="Library In-charge">Library In-charge</option>
+            <option value="Maintenance Head">Maintenance Head</option>
+            <option value="Principal Office">Principal Office</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="staff_code" class="form-label">Staff Access Code (8+ characters)</label>
+          <input id="staff_code" name="staff_code" type="password" placeholder="Create Staff Access Code"
+                 minlength="8" autocomplete="new-password" required class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label for="confirm_code" class="form-label">Confirm Staff Access Code</label>
+          <input id="confirm_code" name="confirm_code" type="password" placeholder="Confirm Staff Access Code"
+                 minlength="8" autocomplete="new-password" required class="form-input">
+        </div>
+
+        <button type="submit" class="btn-submit">Register Staff Account</button>
+      </form>
+
+      <footer class="auth-links">
+        <p class="auth-subtitle">
+          Already registered?
+          <a href="{{ url_for('staff_login') }}" class="auth-link">Staff Login</a>
+        </p>
+        <a href="{{ url_for('portal_selection') }}" class="auth-link-muted">← Back to Portal Selection</a>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

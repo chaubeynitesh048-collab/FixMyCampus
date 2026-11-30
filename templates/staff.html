@@ -19,7 +19,12 @@
     </div>
 
     {% if not is_demo_user %}
-    <a href="{{ url_for('create_student') }}" class="btn btn-primary">+ Create Student Account</a>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+      <a href="{{ url_for('create_student') }}" class="btn btn-primary">+ Create Student Account</a>
+      {% if current_user.role == 'Admin' %}
+      <a href="{{ url_for('admin_create_staff') }}" class="btn btn-secondary">+ Create Staff Account</a>
+      {% endif %}
+    </div>
     {% endif %}
   </div>
 

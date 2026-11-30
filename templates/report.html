@@ -35,11 +35,13 @@
           <span>📷</span>
           <span>Take Photo</span>
         </button>
-        <button type="button" onclick="document.getElementById('photoInput').click()" class="btn btn-secondary">
+        <button type="button" id="galleryBtn" class="btn btn-secondary">
           <span>🖼️</span>
           <span>Upload from Gallery</span>
         </button>
       </div>
+
+      <div id="cameraStatusMsg" style="display: none; margin-bottom: 0.85rem; padding: 0.65rem 0.9rem; border-radius: var(--radius-sm); background: #fef3c7; color: #92400e; font-size: 0.825rem; border: 1px solid #fde68a;"></div>
 
       <!-- Hidden file input -->
       <input type="file" id="photoInput" name="photos" accept="image/*" multiple style="display: none;">
@@ -100,6 +102,12 @@
           Suggested Headline: "<span id="aiSuggestedTitle"></span>"<br>
           Summary: <span id="aiSuggestedSummary"></span>
         </div>
+      </div>
+
+      <!-- Duplicate Detection Banner -->
+      <div id="duplicateAlertBox" style="display: none; margin-top: 0.85rem; padding: 0.9rem 1rem; border-radius: var(--radius-md); background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-size: 0.85rem;">
+        <div style="font-weight: 700; margin-bottom: 0.35rem;">⚠️ Similar Active Issues Already Reported</div>
+        <div id="duplicateList" style="display: flex; flex-direction: column; gap: 0.35rem;"></div>
       </div>
 
       <!-- Problem Description Textarea -->

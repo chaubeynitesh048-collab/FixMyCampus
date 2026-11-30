@@ -51,6 +51,10 @@
       </div>
 
       <footer class="auth-links">
+        <p class="auth-subtitle">
+          New staff member?
+          <a href="{{ url_for('staff_signup') }}" class="auth-link">Register staff account</a>
+        </p>
         <a href="{{ url_for('portal_selection') }}" class="auth-link-muted">← Back to Portal Selection</a>
         <div class="portal-switch">
           <a href="{{ url_for('student_login') }}">Student Login</a>

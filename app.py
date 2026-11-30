@@ -59,7 +59,7 @@ def add_security_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-XSS-Protection"] = "1; mode=block"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
+    response.headers["Permissions-Policy"] = "geolocation=(), camera=(self), microphone=()"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self' https: data: blob:; "
         "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; "
@@ -137,6 +137,17 @@ STATUSES = [
     "Resolved",
     "Reopened",
     "Escalated"
+]
+
+STAFF_DEPARTMENTS = [
+    "Warden",
+    "Electrician",
+    "Plumber",
+    "Housekeeping",
+    "IT Support",
+    "Library In-charge",
+    "Maintenance Head",
+    "Principal Office",
 ]
 
 STAFF_ROLES = [
@@ -474,51 +485,69 @@ def admin_login():
     return render_template("admin_login.html")
 
 
+def _register_staff_from_form(created_by=None, min_code_len=12):
+    """Validate staff registration form input and persist a new staff account."""
+    full_name = request.form.get("full_name", "").strip()
+    mobile_number = request.form.get("mobile_number", "").strip()
+    department = request.form.get("department", "").strip()
+    staff_code = request.form.get("staff_code", "")
+    confirm_code = request.form.get("confirm_code", "")
+
+    if not all([full_name, mobile_number, department, staff_code]):
+        return False, "All fields are required.", "danger"
+    if not mobile_number.isdigit() or len(mobile_number) != 10:
+        return False, "Enter a valid 10-digit mobile number.", "danger"
+    if department not in STAFF_DEPARTMENTS:
+        return False, "Please select a valid department.", "danger"
+    if len(staff_code) < min_code_len:
+        return False, f"Staff code must contain at least {min_code_len} characters.", "danger"
+    if staff_code != confirm_code:
+        return False, "Staff codes do not match.", "danger"
+
+    try:
+        database.create_staff_account(
+            full_name=full_name,
+            mobile_number=mobile_number,
+            department=department,
+            staff_code=staff_code,
+            created_by=created_by,
+        )
+        return True, "Staff account created successfully!", "success"
+    except sqlite3.IntegrityError:
+        return False, "This mobile number is already registered.", "danger"
+    except sqlite3.Error:
+        app.logger.exception("Staff account creation failed")
+        return False, "Database error. Please try again.", "danger"
+
+
+# ---------- STAFF SIGNUP ----------
+
+@app.route("/staff/signup", methods=["GET", "POST"])
+def staff_signup():
+    if request.method == "POST":
+        ok, message, category = _register_staff_from_form(
+            created_by=None, min_code_len=8
+        )
+        if ok:
+            flash("Staff registration successful! Please log in.", "success")
+            return redirect(url_for("staff_login"))
+        flash(message, category)
+
+    return render_template("staff_signup.html")
+
+
 # ---------- ADMIN CREATE STAFF ACCOUNT ----------
 
 @app.route("/admin/create-staff", methods=["GET", "POST"])
 @role_required("admin")
 def admin_create_staff():
-
     if request.method == "POST":
-
-        full_name = request.form.get("full_name", "").strip()
-        mobile_number = request.form.get("mobile_number", "").strip()
-        department = request.form.get("department", "").strip()
-        staff_code = request.form.get("staff_code", "")
-        confirm_code = request.form.get("confirm_code", "")
-
-        if not all([full_name, mobile_number, department, staff_code]):
-            flash("All fields are required.", "danger")
-
-        elif not mobile_number.isdigit() or len(mobile_number) != 10:
-            flash("Enter a valid 10-digit mobile number.", "danger")
-
-        elif len(staff_code) < 12:
-            flash("Staff code must contain at least 12 characters.", "danger")
-
-        elif staff_code != confirm_code:
-            flash("Staff codes do not match.", "danger")
-
-        else:
-            try:
-                database.create_staff_account(
-                    full_name=full_name,
-                    mobile_number=mobile_number,
-                    department=department,
-                    staff_code=staff_code,
-                    created_by=session["auth_user_id"]
-                )
-
-                flash("Staff account created successfully!", "success")
-                return redirect(url_for("admin_create_staff"))
-
-            except sqlite3.IntegrityError:
-                flash("This mobile number is already registered.", "danger")
-
-            except sqlite3.Error:
-                app.logger.exception("Staff account creation failed")
-                flash("Database error. Please try again.", "danger")
+        ok, message, category = _register_staff_from_form(
+            created_by=session["auth_user_id"], min_code_len=12
+        )
+        flash(message, category)
+        if ok:
+            return redirect(url_for("admin_create_staff"))
 
     return render_template("create_staff.html")
 
@@ -569,7 +598,7 @@ def index():
 
 
 @app.route("/report", methods=["GET", "POST"])
-@role_required("student")
+@role_required("student", "staff", "admin")
 def report():
     """Submit a campus problem with photos and local AI assistance."""
     if request.method == "POST":

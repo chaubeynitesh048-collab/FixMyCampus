@@ -89,6 +89,37 @@ def test_student_fresh_signup_and_login(client):
     assert login_res.status_code == 200
 
 
+def test_staff_fresh_signup_and_login(client):
+    """Tests fresh staff self-registration and subsequent login."""
+    page = client.get("/staff/signup")
+    assert page.status_code == 200
+    assert b"New Staff Registration" in page.data
+
+    res = client.post("/staff/signup", data={
+        "full_name": "Vikram Technician",
+        "mobile_number": "9876543210",
+        "department": "Electrician",
+        "staff_code": "StaffPass@2026",
+        "confirm_code": "StaffPass@2026",
+    }, follow_redirects=True)
+    assert res.status_code == 200
+    assert b"Staff registration successful" in res.data
+
+    login_res = client.post("/staff/login", data={
+        "mobile_number": "9876543210",
+        "staff_code": "StaffPass@2026",
+    }, follow_redirects=True)
+    assert login_res.status_code == 200
+
+
+def test_admin_can_access_report_section(admin_client):
+    """Ensures admin portal users can open the report section and submit reports."""
+    res = admin_client.get("/report")
+    assert res.status_code == 200
+    assert b"Report a Campus Problem" in res.data
+    assert b"aiChatFab" in res.data
+
+
 def test_unauthenticated_access_to_dashboard_redirects(client):
     """Ensures unauthenticated requests to protected admin views are redirected."""
     res = client.get("/dashboard")

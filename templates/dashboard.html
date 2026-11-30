@@ -20,9 +20,12 @@
 
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
       {% if not is_demo_user %}
-      <a href="{{ url_for('admin_create_staff') }}" class="btn btn-primary">+ Create Staff</a>
+      <a href="{{ url_for('report') }}" class="btn btn-primary">📸 Report Issue</a>
+      <a href="{{ url_for('admin_create_staff') }}" class="btn btn-secondary">+ Create Staff</a>
       <a href="{{ url_for('create_student') }}" class="btn btn-secondary">+ Create Student</a>
       {% endif %}
+      <a href="{{ url_for('public_board') }}" class="btn btn-secondary">📋 All Reports</a>
+      <a href="{{ url_for('api_export_csv') }}" class="btn btn-secondary">📥 Export CSV</a>
       <button type="button" class="btn btn-secondary" onclick="window.print()"><span>🖨️</span><span>Print / PDF Report</span></button>
     </div>
   </div>

@@ -246,7 +246,25 @@
   <div class="card">
     <div class="card-header">
       <h3 class="card-title">🛠️ Staff Status Update Panel</h3>
-      <span class="role-badge-pill">Acting as: {{ current_user.role }}</span>
+      <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+        {% if current_user.is_staff or current_user.role == 'Admin' %}
+        <button type="button" id="aiCopilotBtn" data-id="{{ complaint.id }}" class="btn btn-secondary btn-sm">
+          <span>🤖</span>
+          <span>AI Repair Copilot</span>
+        </button>
+        {% endif %}
+        <span class="role-badge-pill">Acting as: {{ current_user.role }}</span>
+      </div>
+    </div>
+
+    <div id="aiCopilotBox" class="ai-card" style="display: none; margin-bottom: 1rem;">
+      <div class="ai-card-header">
+        <div class="ai-card-title">
+          <span>🤖</span>
+          <span>AI Technician Solution Copilot</span>
+        </div>
+      </div>
+      <div id="aiCopilotBody" style="font-size: 0.85rem; color: var(--text-main);"></div>
     </div>
     
     <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">

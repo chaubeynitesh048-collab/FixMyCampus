@@ -27,6 +27,7 @@ def test_security_headers_present_on_all_responses(client):
     assert headers.get("X-XSS-Protection") == "1; mode=block"
     assert "Content-Security-Policy" in headers
     assert headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
+    assert "camera=(self)" in headers.get("Permissions-Policy", "")
 
 
 def test_magic_bytes_image_stream_validation():
