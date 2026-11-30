@@ -55,7 +55,25 @@ CREATE INDEX IF NOT EXISTS idx_complaints_status ON complaints(status);
 CREATE INDEX IF NOT EXISTS idx_complaints_category ON complaints(category);
 CREATE INDEX IF NOT EXISTS idx_complaints_location ON complaints(location);
 CREATE INDEX IF NOT EXISTS idx_complaints_created ON complaints(created_at);
+CREATE INDEX IF NOT EXISTS idx_complaints_dept_status ON complaints(assigned_department, status);
+CREATE INDEX IF NOT EXISTS idx_complaints_urgency ON complaints(urgency);
+CREATE INDEX IF NOT EXISTS idx_complaints_escalated ON complaints(is_escalated, created_at);
+CREATE INDEX IF NOT EXISTS idx_complaints_reporter ON complaints(reporter_email);
+CREATE INDEX IF NOT EXISTS idx_complaints_composite_search ON complaints(category, location, status);
 CREATE INDEX IF NOT EXISTS idx_timeline_complaint ON timeline_events(complaint_id);
+
+-- AI Conversation & Triage Logs Table
+CREATE TABLE IF NOT EXISTS ai_interactions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    user_query TEXT NOT NULL,
+    ai_response TEXT NOT NULL,
+    intent TEXT,
+    detected_category TEXT,
+    detected_urgency TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_ai_session ON ai_interactions(session_id);
 
 
 -- ============================================

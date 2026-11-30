@@ -34,6 +34,10 @@ import {
   Calendar,
   Sparkles,
   Star,
+  Download,
+  MapPin,
+  Activity,
+  CheckCircle,
 } from 'lucide-react';
 import { useComplaints } from '../context/ComplaintsContext';
 import { useAuth } from '../context/AuthContext';
@@ -166,6 +170,31 @@ export default function AdminDashboardPage() {
     window.print();
   };
 
+  const handleExportCSV = () => {
+    const headers = ['ID', 'Title', 'Category', 'Location', 'Room/Block', 'Urgency', 'Status', 'Department', 'Upvotes', 'Rating', 'Created At'];
+    const rows = filteredList.map((c) => [
+      `"${c.complaintId || c.id}"`,
+      `"${(c.title || '').replace(/"/g, '""')}"`,
+      `"${c.category || ''}"`,
+      `"${c.location || ''}"`,
+      `"${(c.roomBlock || '').replace(/"/g, '""')}"`,
+      `"${c.urgency || ''}"`,
+      `"${c.status || ''}"`,
+      `"${c.assignedDepartment || ''}"`,
+      c.upvotes || 0,
+      c.studentRating || 'N/A',
+      `"${c.createdAt || ''}"`,
+    ]);
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `campus_audit_report_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-8 print:p-0">
       {/* Header Banner */}
@@ -185,8 +214,16 @@ export default function AdminDashboardPage() {
 
         <div className="flex items-center gap-2 print:hidden">
           <button
+            onClick={handleExportCSV}
+            className="px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
+            title="Download CSV report for accreditation or auditing"
+          >
+            <Download className="w-4 h-4 text-emerald-600" />
+            Export CSV
+          </button>
+          <button
             onClick={handlePrint}
-            className="px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 text-xs font-bold flex items-center gap-1.5 shadow-xs"
+            className="px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
           >
             <Printer className="w-4 h-4 text-slate-500" />
             Print Report

@@ -543,10 +543,11 @@ const FAQ_KNOWLEDGE = [
 
 /**
  * Process a chatbot query and return a helpful response.
- * Uses pattern matching against the FAQ knowledge base.
+ * Connects to the backend AI API when available, and falls back to
+ * the high-speed local NLP rules engine with draft ticket extraction.
  * 
- * @param {string} query - User's question
- * @returns {Promise<string>} AI response
+ * @param {string} query - User's question or issue description
+ * @returns {Promise<{reply: string, draftTicket: Object|null, intent: string}>}
  */
 export async function chatWithAI(query) {
   if (!engineReady) {
@@ -555,10 +556,55 @@ export async function chatWithAI(query) {
 
   const text = (query || '').trim();
   if (!text) {
-    return 'Please type a question and I\'ll do my best to help!';
+    return {
+      reply: 'Please type a question or describe a campus problem, and I will be happy to help!',
+      draftTicket: null,
+      intent: 'empty',
+    };
   }
 
-  // Score each FAQ entry
+  // 1. Attempt backend AI call
+  try {
+    const res = await fetch('/api/ai/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: text }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.reply) {
+        return {
+          reply: data.reply,
+          draftTicket: data.draftTicket || null,
+          intent: data.intent || 'backend_llm',
+        };
+      }
+    }
+  } catch (err) {
+    // Backend unavailable; silently fall back to local engine
+  }
+
+  // 2. Check if user is reporting an issue directly in chat
+  const issueKeywords = [
+    'broken', 'leak', 'not working', 'spark', 'fan', 'light', 'wifi',
+    'pipe', 'tap', 'ac', 'cooler', 'switch', 'socket', 'clean', 'dirty',
+    'pest', 'garbage', 'toilet', 'flush', 'washroom', 'room', 'hostel', 'lab'
+  ];
+  const matchedKeywords = issueKeywords.filter((k) => text.toLowerCase().includes(k));
+
+  let draftTicket = null;
+  if (matchedKeywords.length >= 2 || (matchedKeywords.length >= 1 && text.split(' ').length >= 4)) {
+    const analysis = analyzeComplaint(text);
+    draftTicket = {
+      title: analysis.suggestedTitle,
+      description: text,
+      category: analysis.category,
+      urgency: analysis.urgency,
+      suggestedDepartment: analysis.suggestedDepartment,
+    };
+  }
+
+  // 3. Score each FAQ entry
   let bestMatch = null;
   let bestScore = 0;
 
@@ -575,11 +621,30 @@ export async function chatWithAI(query) {
     }
   }
 
-  // If we found a good match, return it
   if (bestMatch && bestScore >= 1) {
-    return bestMatch.response;
+    let reply = bestMatch.response;
+    if (draftTicket) {
+      reply += `\n\n💡 I noticed you described a campus maintenance issue (${draftTicket.category}). I have drafted a complaint ticket for you below!`;
+    }
+    return {
+      reply,
+      draftTicket,
+      intent: 'faq_match',
+    };
   }
 
-  // Generic fallback
-  return 'You can report any campus infrastructure issue by clicking "Report Issue" in the navigation bar. Attach up to 3 photos using your device camera, and the AI Auto-Assist will route it to the correct department. For tracking, use your complaint ID (e.g., FMC-2026-0001) in the "Track Complaints" section.';
+  if (draftTicket) {
+    return {
+      reply: `I analyzed your issue and categorized it as a **${draftTicket.category}** problem with **${draftTicket.urgency}** priority for **${draftTicket.suggestedDepartment}**. You can submit this ticket with one click below!`,
+      draftTicket,
+      intent: 'issue_reported',
+    };
+  }
+
+  // 4. Helpful fallback
+  return {
+    reply: 'I am your FixMyCampus Assistant! You can report any campus maintenance issue by clicking "Report Issue", track existing complaints with your tracking ID (e.g. FMC-2026-0001), or ask me about campus emergency helplines.',
+    draftTicket: null,
+    intent: 'general_guidance',
+  };
 }

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Camera,
   Sparkles,
@@ -12,6 +12,7 @@ import {
   Info,
   Shield,
   Loader2,
+  ThumbsUp,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useComplaints } from '../context/ComplaintsContext';
@@ -22,9 +23,10 @@ import { analyzeComplaintWithAI } from '../utils/geminiAi';
 import { uploadComplaintPhoto } from '../firebase/services';
 
 export default function ReportPage() {
-  const { createComplaint } = useComplaints();
+  const { createComplaint, complaints } = useComplaints();
   const { currentUser } = useAuth();
   const navigate = useNavigate();
+  const routerLocation = useLocation();
 
   // Form State
   const [title, setTitle] = useState('');
@@ -36,11 +38,44 @@ export default function ReportPage() {
   const [suggestedDepartment, setSuggestedDepartment] = useState('Maintenance Head');
   const [photos, setPhotos] = useState([]);
 
+  // Auto-fill from AI Assistant draft if navigated with state
+  useEffect(() => {
+    if (routerLocation.state?.autoDraft) {
+      const draft = routerLocation.state.autoDraft;
+      if (draft.title) setTitle(draft.title);
+      if (draft.description) setDescription(draft.description);
+      if (draft.category) {
+        const matched = CATEGORIES.find((c) => c.toLowerCase().includes(draft.category.toLowerCase())) || draft.category;
+        setCategory(matched);
+      }
+      if (draft.urgency) setUrgency(draft.urgency);
+      if (draft.suggestedDepartment) setSuggestedDepartment(draft.suggestedDepartment);
+    }
+  }, [routerLocation.state]);
+
   // UI state
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAiAnalyzing, setIsAiAnalyzing] = useState(false);
   const [aiSuggestion, setAiSuggestion] = useState(null);
   const [formErrors, setFormErrors] = useState({});
+
+  // Real-time duplicate ticket detection
+  const potentialDuplicates = useMemo(() => {
+    if (!description.trim() || description.length < 8) return [];
+    const stopWords = new Set(['the', 'and', 'for', 'with', 'room', 'floor', 'block', 'hostel']);
+    const words = description.toLowerCase().split(/\s+/).filter((w) => w.length > 3 && !stopWords.has(w));
+    if (words.length === 0) return [];
+
+    return (complaints || [])
+      .filter((c) => {
+        if (c.status === 'Resolved' || c.status === 'Closed') return false;
+        if (location && c.location !== location) return false;
+        const cText = `${c.title} ${c.description}`.toLowerCase();
+        const matches = words.filter((w) => cText.includes(w));
+        return matches.length >= 2;
+      })
+      .slice(0, 2);
+  }, [description, location, complaints]);
 
   // Trigger AI Auto-Assist
   const handleAiAutoAssist = async () => {
@@ -439,6 +474,41 @@ export default function ReportPage() {
             </div>
           </div>
         </div>
+
+        {/* Potential Duplicate Issue Warning */}
+        {potentialDuplicates.length > 0 && (
+          <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 shadow-sm animate-in fade-in">
+            <div className="flex items-center gap-2 font-bold mb-2 text-amber-800 dark:text-amber-300">
+              <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+              <span>Similar Issue Already Reported Nearby:</span>
+            </div>
+            <div className="space-y-2">
+              {potentialDuplicates.map((dup) => (
+                <div
+                  key={dup.id}
+                  className="p-2.5 bg-white/80 dark:bg-slate-900/80 rounded-xl border border-amber-200 dark:border-amber-900/50 flex items-center justify-between gap-3"
+                >
+                  <div>
+                    <span className="font-bold text-slate-800 dark:text-slate-100">{dup.title}</span>
+                    <span className="text-slate-500 ml-2 font-mono text-[11px]">({dup.complaintId || dup.id})</span>
+                    <p className="text-[11px] text-slate-500 line-clamp-1">{dup.roomBlock || dup.location}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/track/${dup.id}`)}
+                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center gap-1 flex-shrink-0 shadow-sm transition-all"
+                  >
+                    <ThumbsUp className="w-3.5 h-3.5" />
+                    <span>Upvote Instead</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] text-amber-700/80 dark:text-amber-400/80">
+              Upvoting common issues gives them priority without flooding campus technicians with duplicate tickets.
+            </p>
+          </div>
+        )}
 
         {/* Reporter Info Preview */}
         <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">

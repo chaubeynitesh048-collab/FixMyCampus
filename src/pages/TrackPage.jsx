@@ -11,6 +11,11 @@ import {
   ShieldAlert,
   ArrowRight,
   Filter,
+  CheckCircle2,
+  AlertTriangle,
+  Sparkles,
+  Timer,
+  Zap,
 } from 'lucide-react';
 import { useComplaints } from '../context/ComplaintsContext';
 import { useAuth } from '../context/AuthContext';
@@ -28,6 +33,45 @@ export default function TrackPage() {
   const [searchInput, setSearchInput] = useState(routeId || '');
   const [selectedComplaint, setSelectedComplaint] = useState(null);
   const [lightboxImg, setLightboxImg] = useState(null);
+
+  // SLA Countdown & AI Estimation Metrics
+  const slaMetrics = React.useMemo(() => {
+    if (!selectedComplaint) return null;
+    const createdTime = new Date(selectedComplaint.createdAt).getTime();
+    const nowTime = Date.now();
+    const hoursElapsed = Math.max(0, (nowTime - createdTime) / 3600000);
+    const isResolved = selectedComplaint.status === 'Resolved' || selectedComplaint.status === 'Closed';
+    const hoursRemaining = Math.max(0, 48 - hoursElapsed);
+    const percentElapsed = Math.min(100, Math.round((hoursElapsed / 48) * 100));
+
+    let tier = 1;
+    let tierLabel = 'Tier 1: Department Technician Desk';
+    if (hoursElapsed >= 96) {
+      tier = 3;
+      tierLabel = 'Tier 3: Executive Principal Office';
+    } else if (hoursElapsed >= 48) {
+      tier = 2;
+      tierLabel = 'Tier 2: Campus Maintenance Head';
+    }
+
+    const aiPredictedHours = {
+      Critical: 4,
+      High: 12,
+      Medium: 24,
+      Low: 48,
+    }[selectedComplaint.urgency] || 24;
+
+    return {
+      hoursElapsed: Math.round(hoursElapsed * 10) / 10,
+      hoursRemaining: Math.floor(hoursRemaining),
+      minsRemaining: Math.floor((hoursRemaining % 1) * 60),
+      percentElapsed,
+      isResolved,
+      tier,
+      tierLabel,
+      aiPredictedHours,
+    };
+  }, [selectedComplaint]);
 
   // Sync route param with active complaint
   useEffect(() => {
@@ -159,6 +203,76 @@ export default function TrackPage() {
                 </span>
               </div>
             </div>
+
+            {/* LIVE 48-HOUR SLA COUNTDOWN & AI ESTIMATE */}
+            {slaMetrics && (
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center border border-emerald-500/20">
+                      <Timer className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                        48-Hour SLA Compliance & Auto-Escalation
+                      </h3>
+                      <p className="text-[11px] text-slate-500">{slaMetrics.tierLabel}</p>
+                    </div>
+                  </div>
+
+                  {slaMetrics.isResolved ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Resolution Completed
+                    </span>
+                  ) : slaMetrics.hoursElapsed >= 48 ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300 dark:border-amber-800 animate-pulse">
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                      Auto-Escalated (Overdue)
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-300 dark:border-blue-800 font-mono">
+                      <Clock className="w-3.5 h-3.5" />
+                      {slaMetrics.hoursRemaining}h {slaMetrics.minsRemaining}m Remaining
+                    </span>
+                  )}
+                </div>
+
+                {/* SLA Progress Bar */}
+                {!slaMetrics.isResolved && (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          slaMetrics.percentElapsed >= 100
+                            ? 'bg-rose-500'
+                            : slaMetrics.percentElapsed >= 75
+                            ? 'bg-amber-500'
+                            : 'bg-emerald-500'
+                        }`}
+                        style={{ width: `${Math.min(100, slaMetrics.percentElapsed)}%` }}
+                      ></div>
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] text-slate-400">
+                      <span>0h Filed</span>
+                      <span>SLA Window: {slaMetrics.hoursElapsed}h elapsed ({slaMetrics.percentElapsed}%)</span>
+                      <span>48h Tier 2 Limit</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* AI Resolution Target Pill */}
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between text-xs text-slate-500">
+                  <span className="flex items-center gap-1.5 font-medium text-emerald-600 dark:text-emerald-400">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    AI Historical Benchmark: Expected repair in ~{slaMetrics.aiPredictedHours} hours
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    {selectedComplaint.upvotes > 0 && `🔥 Upvoted by ${selectedComplaint.upvotes} campus students`}
+                  </span>
+                </div>
+              </div>
+            )}
 
             {/* TRACKING TIMELINE COMPONENT */}
             <TrackingTimeline

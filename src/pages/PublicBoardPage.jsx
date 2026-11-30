@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   Sparkles,
+  MapPin,
 } from 'lucide-react';
 import { useComplaints } from '../context/ComplaintsContext';
 import ComplaintCard from '../components/ComplaintCard';
@@ -22,6 +23,17 @@ export default function PublicBoardPage() {
   const [selectedLocation, setSelectedLocation] = useState('All');
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [sortBy, setSortBy] = useState('upvotes'); // 'upvotes', 'recent', 'urgency'
+
+  // Zone Hotspot Counts
+  const locationStats = useMemo(() => {
+    const counts = {};
+    LOCATIONS.forEach((loc) => {
+      counts[loc] = complaints.filter(
+        (c) => c.location === loc && c.status !== 'Resolved' && c.status !== 'Closed'
+      ).length;
+    });
+    return counts;
+  }, [complaints]);
 
   // Filter and Sort complaints
   const filteredComplaints = useMemo(() => {
@@ -123,6 +135,64 @@ export default function PublicBoardPage() {
             <ArrowUpDown className="w-3.5 h-3.5" />
             Urgency
           </button>
+        </div>
+      </div>
+
+      {/* Interactive Campus Zone Hotspots */}
+      <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+        <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase tracking-wider">
+          <span className="flex items-center gap-1.5 text-slate-800 dark:text-slate-200">
+            <MapPin className="w-4 h-4 text-emerald-600" />
+            Campus Zone Hotspots (Click to Filter)
+          </span>
+          {selectedLocation !== 'All' && (
+            <button
+              onClick={() => setSelectedLocation('All')}
+              className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline capitalize font-semibold"
+            >
+              Reset Location Filter ({selectedLocation})
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2">
+          {LOCATIONS.filter((l) => l !== 'Other').map((loc) => {
+            const count = locationStats[loc] || 0;
+            const isSelected = selectedLocation === loc;
+            const shortName = loc
+              .replace('Classroom / Lecture Hall', 'Classrooms')
+              .replace('Computer / Science Lab', 'CS / Labs')
+              .replace('Ground / Sports Complex', 'Sports')
+              .replace('Administrative Block', 'Admin');
+
+            return (
+              <button
+                key={loc}
+                type="button"
+                onClick={() => setSelectedLocation(isSelected ? 'All' : loc)}
+                className={`p-2.5 rounded-2xl border text-left transition-all ${
+                  isSelected
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-md scale-[1.02]'
+                    : 'bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-emerald-500'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      count > 0 ? (count >= 3 ? 'bg-rose-500 animate-ping' : 'bg-amber-400') : 'bg-emerald-400'
+                    }`}
+                  ></span>
+                  <span
+                    className={`text-xs font-extrabold font-mono ${
+                      isSelected ? 'text-white' : 'text-emerald-600 dark:text-emerald-400'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </div>
+                <p className="text-[11px] font-bold truncate leading-tight">{shortName}</p>
+              </button>
+            );
+          })}
         </div>
       </div>
 

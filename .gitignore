@@ -2,6 +2,9 @@
 .env
 .env.local
 
+# Archives
+*.zip
+
 # SQLite Database
 *.db
 *.sqlite

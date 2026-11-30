@@ -1,5 +1,19 @@
+# Core Backend Framework
 Flask>=3.0.0
 python-dotenv>=1.0.0
 Werkzeug>=3.0.0
-gunicorn
-pytest
+gunicorn>=21.2.0
+
+# Testing & Quality Assurance (Target: 95%+ Coverage)
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
+# Security Auditing & Static Analysis
+bandit>=1.7.5
+flake8>=6.1.0
+
+# Image Processing & Safe Upload Validation
+Pillow>=10.0.0
+
+# HTTP & API Client
+requests>=2.31.0
