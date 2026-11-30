@@ -277,6 +277,10 @@ function compressImage(file, maxWidth = 1200, maxHeight = 1200, quality = 0.8) {
 
         canvas.toBlob(
           (blob) => {
+            if (!blob) {
+              resolve(file);
+              return;
+            }
             const compressedFile = new File([blob], file.name, {
               type: "image/jpeg",
               lastModified: Date.now()
@@ -286,6 +290,7 @@ function compressImage(file, maxWidth = 1200, maxHeight = 1200, quality = 0.8) {
           "image/jpeg",
           quality
         );
+      };
       img.onerror = () => resolve(file);
     };
     reader.onerror = () => resolve(file);
